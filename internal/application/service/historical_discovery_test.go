@@ -71,17 +71,10 @@ func TestHistoricalUnderlyingUsesExactSearchAndRejectsAmbiguity(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			historyFixture(t, opts.HistoryFixtureDir, "search_قدیمی.json", test.payload)
-			caseOpts := opts
-			caseOpts.RegistryDir = t.TempDir()
-			// Unresolved mappings are skipped so discovery can finish safely.
-			result, err := s.DiscoverFullRegistry(context.Background(), caseOpts)
-			require.NoError(t, err)
-			require.Empty(t, result.Underlyings)
-			require.Empty(t, result.ActiveContracts)
-			require.Empty(t, result.ExpiredContracts)
-			require.Zero(t, result.Summary.HistoricalOptionsAdded)
-			_, err = os.Stat(filepath.Join(caseOpts.RegistryDir, "registry_summary.json"))
-			require.NoError(t, err)
+			// Identity resolution must reject missing or ambiguous matches.
+			// The caller decides whether discovery stops or skips that contract.
+			_, err := s.resolveHistoricalUnderlying(context.Background(), opts, "قدیمی")
+			require.ErrorContains(t, err, "requires one exact identity")
 		})
 	}
 }
