@@ -62,12 +62,21 @@ func TestHistoricalUnderlyingUsesExactSearchAndRejectsAmbiguity(t *testing.T) {
 	res, err := s.DiscoverFullRegistry(context.Background(), opts)
 	require.NoError(t, err)
 	require.Equal(t, "456", res.ExpiredContracts[0].UaInsCode)
-	historyFixture(t, opts.HistoryFixtureDir, "search_قدیمی.json", `{"instrumentSearch":[]}`)
-	opts.RegistryDir = t.TempDir()
-	_, err = s.DiscoverFullRegistry(context.Background(), opts)
-	require.ErrorContains(t, err, "exact identity")
-	_, err = os.Stat(filepath.Join(opts.RegistryDir, "registry_summary.json"))
-	require.True(t, os.IsNotExist(err))
+	for _, test := range []struct {
+		name    string
+		payload string
+	}{
+		{"missing", `{"instrumentSearch":[]}`},
+		{"ambiguous", `{"instrumentSearch":[{"insCode":"456","lVal18AFC":"قدیمی","lVal30":"سهم قدیمی"},{"insCode":"789","lVal18AFC":"قدیمی","lVal30":"سهم قدیمی"}]}`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			historyFixture(t, opts.HistoryFixtureDir, "search_قدیمی.json", test.payload)
+			// Identity resolution must reject missing or ambiguous matches.
+			// The caller decides whether discovery stops or skips that contract.
+			_, err := s.resolveHistoricalUnderlying(context.Background(), opts, "قدیمی")
+			require.ErrorContains(t, err, "requires one exact identity")
+		})
+	}
 }
 
 func TestHistoricalArchiveCacheChecksumsAndFailClosed(t *testing.T) {

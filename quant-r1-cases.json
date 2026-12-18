@@ -1,0 +1,218 @@
+{
+  "cases": [
+    {
+      "candidate": true,
+      "coverage": "local_sample_only",
+      "date": "2026-10-27",
+      "end": "10:58:50",
+      "endpoints": {
+        "option": [
+          {
+            "time": "10:48:58",
+            "sequence": 18,
+            "price": 30000,
+            "age_seconds": 0
+          },
+          {
+            "time": "10:58:50",
+            "sequence": 19,
+            "price": 29700,
+            "age_seconds": 0
+          }
+        ],
+        "underlying": [
+          {
+            "time": "10:48:57",
+            "sequence": 14644,
+            "price": 69843,
+            "age_seconds": 1
+          },
+          {
+            "time": "10:58:50",
+            "sequence": 15867,
+            "price": 70276,
+            "age_seconds": 0
+          }
+        ]
+      },
+      "id": "R1-01",
+      "observation": "fresh_opposite",
+      "official_trading_status": null,
+      "option_trades_in_window": 1,
+      "option_volume_in_window": 1,
+      "order_book": null,
+      "returns_pct": {
+        "option": -1,
+        "underlying": 0.619962
+      },
+      "start": "10:48:58",
+      "valid_under_exploratory_rule": true
+    },
+    {
+      "candidate": true,
+      "coverage": "local_sample_only",
+      "date": "2026-10-27",
+      "end": "11:00:00",
+      "endpoints": {
+        "option": [
+          {
+            "time": "10:48:58",
+            "sequence": 18,
+            "price": 30000,
+            "age_seconds": 62
+          },
+          {
+            "time": "10:58:50",
+            "sequence": 19,
+            "price": 29700,
+            "age_seconds": 70
+          }
+        ],
+        "underlying": [
+          {
+            "time": "10:49:59",
+            "sequence": 14707,
+            "price": 69843,
+            "age_seconds": 1
+          },
+          {
+            "time": "11:00:00",
+            "sequence": 15979,
+            "price": 70279,
+            "age_seconds": 0
+          }
+        ]
+      },
+      "id": "R1-02",
+      "observation": "fresh_opposite",
+      "official_trading_status": null,
+      "option_trades_in_window": 1,
+      "option_volume_in_window": 1,
+      "order_book": null,
+      "returns_pct": {
+        "option": -1,
+        "underlying": 0.624257
+      },
+      "start": "10:50:00",
+      "valid_under_exploratory_rule": true
+    },
+    {
+      "candidate": false,
+      "coverage": "local_sample_only",
+      "date": "2026-10-27",
+      "end": "09:50:00",
+      "endpoints": {
+        "option": [
+          {
+            "time": "09:36:34",
+            "sequence": 5,
+            "price": 33999,
+            "age_seconds": 206
+          },
+          {
+            "time": "09:36:34",
+            "sequence": 5,
+            "price": 33999,
+            "age_seconds": 806
+          }
+        ],
+        "underlying": [
+          {
+            "time": "09:39:59",
+            "sequence": 9008,
+            "price": 69921,
+            "age_seconds": 1
+          },
+          {
+            "time": "09:50:00",
+            "sequence": 11704,
+            "price": 69843,
+            "age_seconds": 0
+          }
+        ]
+      },
+      "id": "R1-03",
+      "observation": "stale_no_trade",
+      "official_trading_status": null,
+      "option_trades_in_window": 0,
+      "option_volume_in_window": 0,
+      "order_book": null,
+      "returns_pct": {
+        "option": 0,
+        "underlying": -0.111554
+      },
+      "start": "09:40:00",
+      "valid_under_exploratory_rule": false
+    },
+    {
+      "candidate": false,
+      "coverage": "local_sample_only",
+      "date": "2026-10-27",
+      "end": "12:10:00",
+      "endpoints": {
+        "option": [
+          {
+            "time": "11:57:40",
+            "sequence": 40,
+            "price": 29700,
+            "age_seconds": 140
+          },
+          {
+            "time": "12:10:00",
+            "sequence": 41,
+            "price": 29700,
+            "age_seconds": 0
+          }
+        ],
+        "underlying": [
+          {
+            "time": "12:00:00",
+            "sequence": 20264,
+            "price": 70169,
+            "age_seconds": 0
+          },
+          {
+            "time": "12:10:00",
+            "sequence": 20829,
+            "price": 70345,
+            "age_seconds": 0
+          }
+        ]
+      },
+      "id": "R1-04",
+      "observation": "fresh_flat",
+      "official_trading_status": null,
+      "option_trades_in_window": 1,
+      "option_volume_in_window": 1,
+      "order_book": null,
+      "returns_pct": {
+        "option": 0,
+        "underlying": 0.250823
+      },
+      "start": "12:00:00",
+      "valid_under_exploratory_rule": false
+    }
+  ],
+  "option": {
+    "ins_code": "19693832241143005",
+    "symbol": "ضهرم1033"
+  },
+  "rule": {
+    "flat_option_return_pct": 0.1,
+    "max_price_age_seconds": 300,
+    "min_underlying_return_pct": 0.5,
+    "version": "r1-exploratory-v1"
+  },
+  "source_sha256": {
+    "data/raw/samples/sample_option_ticks.json": "8980d0f69d9e51b82abb12299ac9450533438fa2c0e33381b0b9a4ed2be2fb50",
+    "data/raw/samples/sample_underlying_ticks.json": "0c38810be17752f07c5e32b7f1e740a16abb406b762c962d1ba9be4069ecb25d"
+  },
+  "source_trade_counts": {
+    "option": 45,
+    "underlying": 22928
+  },
+  "underlying": {
+    "ins_code": "17914401175772326",
+    "symbol": "اهرم"
+  }
+}
