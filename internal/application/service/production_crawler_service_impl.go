@@ -705,31 +705,75 @@ func scanManifestDirectory(dataDir string) crawlerdto.ManifestDiskSummary {
 		return summary
 	}
 
+	var files []string
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), "_manifest.json") {
 			continue
 		}
-		raw, err := os.ReadFile(filepath.Join(manifestDir, entry.Name()))
-		if err != nil {
-			continue
-		}
-		var m crawlerdto.TickManifest
-		if err := json.Unmarshal(raw, &m); err != nil {
-			continue
-		}
-		summary.ManifestsTotal++
-		summary.RawBytesTotal += int64(m.RawSizeBytes)
-		switch m.Status {
-		case "ok":
-			summary.ManifestsOK++
-		case "empty":
-			summary.ManifestsEmpty++
-		}
-		if !m.FetchedAt.IsZero() && (summary.LastFetchedAt == nil || m.FetchedAt.After(*summary.LastFetchedAt)) {
-			ts := m.FetchedAt
-			summary.LastFetchedAt = &ts
-		}
+		files = append(files, filepath.Join(manifestDir, entry.Name()))
 	}
+	if len(files) == 0 {
+		return summary
+	}
+
+	const maxWorkers = 32
+	workers := maxWorkers
+	if len(files) < workers {
+		workers = len(files)
+	}
+
+	jobs := make(chan string, len(files))
+	for _, path := range files {
+		jobs <- path
+	}
+	close(jobs)
+
+	var (
+		mu sync.Mutex
+		wg sync.WaitGroup
+	)
+	wg.Add(workers)
+	for i := 0; i < workers; i++ {
+		go func() {
+			defer wg.Done()
+			var local crawlerdto.ManifestDiskSummary
+			for path := range jobs {
+				raw, err := os.ReadFile(path)
+				if err != nil {
+					continue
+				}
+				var m crawlerdto.TickManifest
+				if err := json.Unmarshal(raw, &m); err != nil {
+					continue
+				}
+				local.ManifestsTotal++
+				local.RawBytesTotal += int64(m.RawSizeBytes)
+				switch m.Status {
+				case "ok":
+					local.ManifestsOK++
+				case "empty":
+					local.ManifestsEmpty++
+				}
+				if !m.FetchedAt.IsZero() && (local.LastFetchedAt == nil || m.FetchedAt.After(*local.LastFetchedAt)) {
+					ts := m.FetchedAt
+					local.LastFetchedAt = &ts
+				}
+			}
+
+			mu.Lock()
+			summary.ManifestsTotal += local.ManifestsTotal
+			summary.ManifestsOK += local.ManifestsOK
+			summary.ManifestsEmpty += local.ManifestsEmpty
+			summary.RawBytesTotal += local.RawBytesTotal
+			if local.LastFetchedAt != nil && (summary.LastFetchedAt == nil || local.LastFetchedAt.After(*summary.LastFetchedAt)) {
+				ts := *local.LastFetchedAt
+				summary.LastFetchedAt = &ts
+			}
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+
 	return summary
 }
 

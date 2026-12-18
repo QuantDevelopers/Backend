@@ -301,6 +301,14 @@ func (s *DailyHistoryCrawlerService) crawlOneTarget(
 		InsCode:        target.InsCode,
 	}
 
+	if opts.SaveRaw && !opts.UseOfflineFixture {
+		rawPath := filepath.Join(opts.RawDir, fmt.Sprintf("%s.json", target.InsCode))
+		if info, statErr := os.Stat(rawPath); statErr == nil && info.Size() > 0 {
+			summary.RawPath = rawPath
+			return summary, false
+		}
+	}
+
 	raw, circuitBroken, err := s.fetchDailyPayload(ctx, target, opts)
 	if err != nil {
 		summary.Error = err.Error()

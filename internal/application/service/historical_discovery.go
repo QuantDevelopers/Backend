@@ -14,6 +14,7 @@ import (
 	"time"
 
 	dto "github.com/QuantDevelopers/Backend/internal/application/dto/crawler"
+	domainlogger "github.com/QuantDevelopers/Backend/internal/domain/logger"
 	domaintext "github.com/QuantDevelopers/Backend/internal/domain/text"
 )
 
@@ -164,6 +165,7 @@ func (s *DiscoveryService) discoverHistory(ctx context.Context, opts dto.FullReg
 	if opts.RegistryDir == "" && opts.HistoryCacheDir == "" {
 		cacheDir = "data/registry/history_cache"
 	}
+	failedBases := map[string]bool{}
 	for _, day := range dates {
 		if err = ctx.Err(); err != nil {
 			return nil, nil, stats, err
@@ -235,16 +237,26 @@ func (s *DiscoveryService) discoverHistory(ctx context.Context, opts dto.FullReg
 
 			baseSymbol, side, strike, expiry, e := parseHistoricalOption(name)
 			if e != nil {
-				return nil, nil, stats, fmt.Errorf("archive %s instrument %s: %w", day, code, e)
+				if s.logger != nil {
+					s.logger.Warn("skipping unparsed historical option", domainlogger.String("day", day), domainlogger.String("ins_code", code), domainlogger.Error("error", e))
+				}
+				continue
 			}
 			base, ok := dayBases[baseSymbol]
 			if !ok {
 				base, ok = bases[baseSymbol]
 			}
 			if !ok {
+				if failedBases[baseSymbol] {
+					continue
+				}
 				base, e = s.resolveHistoricalUnderlying(ctx, opts, baseSymbol)
 				if e != nil {
-					return nil, nil, stats, fmt.Errorf("archive %s option %s: %w", day, code, e)
+					failedBases[baseSymbol] = true
+					if s.logger != nil {
+						s.logger.Warn("skipping historical option with unresolved underlying", domainlogger.String("day", day), domainlogger.String("ins_code", code), domainlogger.String("base", baseSymbol), domainlogger.Error("error", e))
+					}
+					continue
 				}
 				bases[baseSymbol] = base
 				if !seenBases[base.InsCode] {
@@ -417,6 +429,17 @@ func parseHistoricalOption(name string) (base, side string, strike float64, expi
 
 func optionExpiry(s string) (string, error) {
 	s = strings.ReplaceAll(s, "/", "")
+	if len(s) == 6 {
+		yy, e := strconv.Atoi(s[:2])
+		if e != nil {
+			return "", fmt.Errorf("invalid option expiry %q", s)
+		}
+		if yy >= 90 {
+			s = "13" + s
+		} else {
+			s = "14" + s
+		}
+	}
 	if len(s) != 8 {
 		return "", fmt.Errorf("invalid option expiry %q", s)
 	}
