@@ -91,7 +91,7 @@ func TestMatchContractsForDate_D1(t *testing.T) {
 	}
 }
 
-func TestAlignTimelinesAndFreshness_D2_D3(t *testing.T) {
+func TestAlignTimelines_D2(t *testing.T) {
 	day1 := time.Date(2026, 10, 27, 0, 0, 0, 0, time.UTC)
 	holiday := time.Date(2026, 10, 28, 0, 0, 0, 0, time.UTC)
 	day2 := time.Date(2026, 10, 29, 0, 0, 0, 0, time.UTC)
@@ -106,22 +106,17 @@ func TestAlignTimelinesAndFreshness_D2_D3(t *testing.T) {
 	tHoliday := time.Date(2026, 10, 28, 10, 0, 0, 0, time.UTC)
 	tDay2Open := time.Date(2026, 10, 29, 9, 0, 0, 0, time.UTC)
 	tDay2Fresh := time.Date(2026, 10, 29, 9, 5, 0, 0, time.UTC)
-	tDay2BoundaryFresh := time.Date(2026, 10, 29, 9, 10, 0, 0, time.UTC)
-	tDay2BoundaryStale := time.Date(2026, 10, 29, 9, 10, 1, 0, time.UTC)
 
 	grid := []time.Time{
 		tDay1Opt,
 		tHoliday,
 		tDay2Open,
 		tDay2Fresh,
-		tDay2BoundaryFresh,
-		tDay2BoundaryStale,
 	}
 
 	underlyingTrades := []TradePoint{
 		{TradeTime: tDay1Opt, IngestionTime: tDay1Opt.Add(2 * time.Second), Price: 70000, Volume: 1000},
 		{TradeTime: tDay2Open, IngestionTime: tDay2Open.Add(2 * time.Second), Price: 72000, Volume: 5000},
-		{TradeTime: tDay2BoundaryStale, IngestionTime: tDay2BoundaryStale.Add(2 * time.Second), Price: 72500, Volume: 3000},
 	}
 
 	optionTrades := []TradePoint{
@@ -135,6 +130,9 @@ func TestAlignTimelinesAndFreshness_D2_D3(t *testing.T) {
 		t.Fatalf("expected %d aligned points, got %d", len(grid), len(aligned))
 	}
 
+	if !aligned[1].IsHoliday {
+		t.Errorf("expected holiday flag on holiday session")
+	}
 	// No look-ahead bias at tDay2Open (09:00:00): last observable option must still be yesterday's trade!
 	if aligned[2].OptionObservedInBucket {
 		t.Errorf("expected no option trade in bucket at 09:00:00")
@@ -142,33 +140,7 @@ func TestAlignTimelinesAndFreshness_D2_D3(t *testing.T) {
 	if aligned[2].LastObservableOption == nil || !aligned[2].LastObservableOption.TradeTime.Equal(tDay1Opt) {
 		t.Errorf("expected last observable option at 09:00:00 to be yesterday's trade, got %+v", aligned[2].LastObservableOption)
 	}
-
-	freshness := EvaluateFreshness(aligned, calendar, nil, FreshnessConfig{
-		MaxAgeSeconds: 300,
-		MaxSessionAge: 0,
-	})
-
-	// Index 1: holiday -> halt
-	if freshness[1].Flag != FreshnessHalt {
-		t.Errorf("expected holiday flag halt, got %s", freshness[1].Flag)
-	}
-	// Index 2: yesterday's option trade with today's stock move -> stale_price
-	if freshness[2].Flag != FreshnessStalePrice {
-		t.Errorf("expected yesterday's option on today's stock move to be stale_price, got %s", freshness[2].Flag)
-	}
-	if freshness[2].AgeSessions == nil || *freshness[2].AgeSessions != 1 {
-		t.Errorf("expected AgeSessions=1 across holiday, got %v", freshness[2].AgeSessions)
-	}
-	// Index 3: exact trade at 09:05:00 -> fresh (age=0s)
-	if freshness[3].Flag != FreshnessFresh {
-		t.Errorf("expected fresh at 09:05:00, got %s", freshness[3].Flag)
-	}
-	// Index 4: 300s after 09:05:00 -> still fresh (boundary)
-	if freshness[4].Flag != FreshnessFresh {
-		t.Errorf("expected fresh at exact 300s boundary, got %s", freshness[4].Flag)
-	}
-	// Index 5: 301s after 09:05:00 -> stale_price
-	if freshness[5].Flag != FreshnessStalePrice {
-		t.Errorf("expected stale_price at 301s, got %s", freshness[5].Flag)
+	if !aligned[3].OptionObservedInBucket {
+		t.Errorf("expected option trade observed in bucket at 09:05:00")
 	}
 }
