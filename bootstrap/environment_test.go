@@ -62,3 +62,23 @@ func TestRunLoadsEnvAndConstants(t *testing.T) {
 		t.Fatalf("unexpected CORS origins: %#v", cfg.Env.CORS.AllowOrigins)
 	}
 }
+
+func TestDivergenceFreshnessThreshold(t *testing.T) {
+	for _, test := range []struct {
+		name  string
+		value string
+		want  int
+	}{
+		{"default", "", 300},
+		{"custom", "60", 60},
+		{"invalid", "invalid", 300},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Setenv("DIVERGENCE_FRESHNESS_THRESHOLD_SECONDS", test.value)
+			cfg := NewEnvironments()
+			if cfg.Divergence.FreshnessThresholdSeconds != test.want {
+				t.Fatalf("freshness threshold = %d, want %d", cfg.Divergence.FreshnessThresholdSeconds, test.want)
+			}
+		})
+	}
+}
