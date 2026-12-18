@@ -18,6 +18,7 @@ type Env struct {
 	Pagination Pagination
 	CORS       CORS
 	Crawler    Crawler
+	Divergence Divergence
 }
 
 type Server struct {
@@ -80,6 +81,11 @@ type Crawler struct {
 	MaxRetries    int
 	BackoffFactor float64
 	RawDataPath   string
+}
+
+type Divergence struct {
+	FreshnessThresholdSeconds int
+	MaxSessionAge             int
 }
 
 func NewEnvironments() *Env {
@@ -159,6 +165,10 @@ func NewEnvironments() *Env {
 			MaxRetries:    getEnvInt("CRAWLER_MAX_RETRIES", 5),
 			BackoffFactor: getEnvFloat("CRAWLER_BACKOFF_FACTOR", 1.5),
 			RawDataPath:   getEnvFirst([]string{"CRAWLER_RAW_DATA_PATH"}, "./data/raw"),
+		},
+		Divergence: Divergence{
+			FreshnessThresholdSeconds: getEnvInt("DIVERGENCE_FRESHNESS_THRESHOLD_SECONDS", 300),
+			MaxSessionAge:             getEnvInt("DIVERGENCE_MAX_SESSION_AGE", 0),
 		},
 	}
 }
