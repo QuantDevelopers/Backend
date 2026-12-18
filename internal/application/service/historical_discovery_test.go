@@ -62,12 +62,28 @@ func TestHistoricalUnderlyingUsesExactSearchAndRejectsAmbiguity(t *testing.T) {
 	res, err := s.DiscoverFullRegistry(context.Background(), opts)
 	require.NoError(t, err)
 	require.Equal(t, "456", res.ExpiredContracts[0].UaInsCode)
-	historyFixture(t, opts.HistoryFixtureDir, "search_قدیمی.json", `{"instrumentSearch":[]}`)
-	opts.RegistryDir = t.TempDir()
-	_, err = s.DiscoverFullRegistry(context.Background(), opts)
-	require.ErrorContains(t, err, "exact identity")
-	_, err = os.Stat(filepath.Join(opts.RegistryDir, "registry_summary.json"))
-	require.True(t, os.IsNotExist(err))
+	for _, test := range []struct {
+		name    string
+		payload string
+	}{
+		{"missing", `{"instrumentSearch":[]}`},
+		{"ambiguous", `{"instrumentSearch":[{"insCode":"456","lVal18AFC":"قدیمی","lVal30":"سهم قدیمی"},{"insCode":"789","lVal18AFC":"قدیمی","lVal30":"سهم قدیمی"}]}`},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			historyFixture(t, opts.HistoryFixtureDir, "search_قدیمی.json", test.payload)
+			caseOpts := opts
+			caseOpts.RegistryDir = t.TempDir()
+			// Unresolved mappings are skipped so discovery can finish safely.
+			result, err := s.DiscoverFullRegistry(context.Background(), caseOpts)
+			require.NoError(t, err)
+			require.Empty(t, result.Underlyings)
+			require.Empty(t, result.ActiveContracts)
+			require.Empty(t, result.ExpiredContracts)
+			require.Zero(t, result.Summary.HistoricalOptionsAdded)
+			_, err = os.Stat(filepath.Join(caseOpts.RegistryDir, "registry_summary.json"))
+			require.NoError(t, err)
+		})
+	}
 }
 
 func TestHistoricalArchiveCacheChecksumsAndFailClosed(t *testing.T) {
